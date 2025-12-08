@@ -170,25 +170,6 @@ class TestComplexNestedScenarios:
         Complex = to_dataclass(schema, class_name="Complex")
         assert Complex is not None
 
-    def test_map_with_complex_value_type(self):
-        """Test Map with complex value type."""
-        if not hasattr(pl, "Map"):
-            pytest.skip("Map type not available")
-
-        schema = {
-            "metadata": pl.Map(
-                pl.String,
-                pl.Struct(
-                    [
-                        pl.Field("value", pl.String),
-                        pl.Field("count", pl.Int32),
-                    ]
-                ),
-            ),
-        }
-        Data = to_dataclass(schema, class_name="Data")
-        assert Data is not None
-
 
 class TestErrorHandlingEdgeCases:
     """Tests for error handling in edge cases."""

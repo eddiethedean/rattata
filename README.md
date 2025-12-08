@@ -9,7 +9,7 @@
 
 **Convert between Polars schemas and Python data structures (dataclasses, TypedDicts, namedtuples) with ease.**
 
-Rattata provides simple, bidirectional conversion functions to transform schemas between Polars and Python's type-annotated structures, supporting all complex types including nested structures, arrays, and maps.
+Rattata provides simple, bidirectional conversion functions to transform schemas between Polars and Python's type-annotated structures, supporting all complex types including nested structures and arrays.
 
 ## ✨ Key Features
 
@@ -17,7 +17,7 @@ Rattata provides simple, bidirectional conversion functions to transform schemas
 * **Multiple Schema Formats**: Supports `pl.Schema`, `dict[str, pl.DataType]`, and `Iterable[tuple[str, pl.DataType]]`
 * **Native Polars Integration**: Returns `pl.Schema` objects from `from_*` functions for seamless DataFrame integration
 * **Comprehensive Type Support**: Supports all primitive and complex Polars types
-* **Nested Structures**: Handles deeply nested structs, arrays, and maps recursively
+* **Nested Structures**: Handles deeply nested structs and arrays recursively
 * **Type Safety**: Clear error messages with custom exceptions for unsupported types
 * **Simple API**: Functional, stateless functions - easy to use and understand
 * **Multiple Output Formats**: Support for dataclasses, TypedDicts, and NamedTuples
@@ -362,22 +362,6 @@ print(df)
 # └───────┴─────┴──────────────┘
 ```
 
-### Working with Maps
-
-```python
-import polars as pl
-from rattata import to_dataclass
-
-# Note: Map type availability depends on Polars version
-if hasattr(pl, "Map"):
-    polars_schema = {
-        "metadata": pl.Map(pl.String, pl.String),
-    }
-    
-    Metadata = to_dataclass(polars_schema, class_name="Metadata")
-    # Map converts to Dict[str, str]
-```
-
 ### Date and Time Types
 
 ```python
@@ -570,7 +554,7 @@ Convert a NamedTuple to a Polars schema.
 
 * **Arrays/Lists**: Fully supported with nested arrays (`List[List[T]]`, etc.)
 * **Structs**: Fully supported with nested structs (converts to nested dataclasses/TypedDicts)
-* **Maps**: Polars `Map` type converts to Python `Dict[str, value_type]` (when available)
+* **Dicts**: Python `Dict[str, T]` converts to Polars `Struct` with `key` and `value` fields
 
 ## ⚠️ Limitations
 
@@ -581,7 +565,7 @@ Some type conversions result in information loss or semantic changes:
 * **UInt64 → int**: Python's `int` type can represent unsigned 64-bit integers, but the semantic meaning is lost
 * **Decimal precision/scale**: When converting from Python `Decimal` to Polars `Decimal`, defaults to precision=38, scale=10. Specific precision/scale from Polars schemas are preserved when converting to Python
 * **Datetime time units**: When converting from Python `datetime` to Polars `Datetime`, defaults to `time_unit="ns"`. Specific time units from Polars schemas are preserved when converting to Python
-* **MapType → Dict**: Polars `Map` type is converted to Python `Dict[str, value_type]`, preserving the key-value structure
+* **Dict → Struct**: Python `Dict[str, T]` is converted to Polars `Struct` with `key` (String) and `value` (T) fields
 
 ### Nullability
 

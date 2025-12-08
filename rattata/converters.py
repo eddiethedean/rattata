@@ -233,19 +233,6 @@ def _convert_polars_type_to_python_annotation(
         namespace[nested_name] = nested_dataclass
         return nested_dataclass
 
-    # Handle Map types (if Map type exists in Polars)
-    try:
-        if hasattr(pl, "Map") and isinstance(polars_type, pl.Map):
-            value_type = polars_type.value_type
-            value_annotation: Any = _convert_polars_type_to_python_annotation(
-                value_type, namespace, parent_name, struct_counter, depth
-            )
-            from typing import Dict
-
-            return Dict[str, value_annotation]  # type: ignore[valid-type]
-    except (AttributeError, TypeError):
-        pass
-
     # Handle primitive types
     try:
         python_type = get_python_type_from_polars(polars_type)
@@ -357,19 +344,6 @@ def _convert_polars_type_to_typeddict_annotation(
         namespace[nested_name] = nested_typeddict
         return nested_typeddict
 
-    # Handle Map types (if Map type exists in Polars)
-    try:
-        if hasattr(pl, "Map") and isinstance(polars_type, pl.Map):
-            value_type = polars_type.value_type
-            value_annotation: Any = _convert_polars_type_to_typeddict_annotation(
-                value_type, namespace, parent_name, struct_counter, depth
-            )
-            from typing import Dict
-
-            return Dict[str, value_annotation]  # type: ignore[valid-type]
-    except (AttributeError, TypeError):
-        pass
-
     # Handle primitive types
     try:
         python_type = get_python_type_from_polars(polars_type)
@@ -447,15 +421,6 @@ def _convert_polars_type_to_namedtuple_annotation(polars_type: Any) -> Any:
         from typing import Dict
 
         return Dict[str, Any]
-
-    # Handle Map types (if Map type exists in Polars)
-    try:
-        if hasattr(pl, "Map") and isinstance(polars_type, pl.Map):
-            from typing import Dict
-
-            return Dict[str, Any]
-    except (AttributeError, TypeError):
-        pass
 
     # Handle primitive types
     try:
@@ -607,22 +572,14 @@ def _convert_python_type_to_polars(
             return pl.List(inner_polars)
         return pl.List(pl.String)
 
-    # Handle Dict types - convert to Map if available, otherwise Struct
+    # Handle Dict types - convert to Struct with key/value fields
     if origin is dict:
         args = get_args(python_type)
-        if hasattr(pl, "Map"):
-            if len(args) >= 2:
-                value_type = args[1]
-                value_polars = _convert_python_type_to_polars(value_type, all_annotations)
-                return pl.Map(pl.String, value_polars)
-            return pl.Map(pl.String, pl.String)
-        else:
-            # Map not available, convert to Struct with key/value fields
-            if len(args) >= 2:
-                value_type = args[1]
-                value_polars = _convert_python_type_to_polars(value_type, all_annotations)
-                return pl.Struct([pl.Field("key", pl.String), pl.Field("value", value_polars)])
-            return pl.Struct([pl.Field("key", pl.String), pl.Field("value", pl.String)])
+        if len(args) >= 2:
+            value_type = args[1]
+            value_polars = _convert_python_type_to_polars(value_type, all_annotations)
+            return pl.Struct([pl.Field("key", pl.String), pl.Field("value", value_polars)])
+        return pl.Struct([pl.Field("key", pl.String), pl.Field("value", pl.String)])
 
     # Handle nested dataclasses - convert to Struct
     if is_dataclass(python_type):

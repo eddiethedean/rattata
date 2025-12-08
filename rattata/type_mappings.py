@@ -77,15 +77,6 @@ def get_python_type_from_polars(polars_type: Any) -> Any:
         # Structs will be converted to nested dataclasses/TypedDicts
         return dict  # Temporary, will be handled specially in converters
 
-    # Handle Map types - check if it's an instance of Map (if Map type exists)
-    try:
-        if hasattr(pl, "Map") and isinstance(polars_type, pl.Map):
-            value_type = polars_type.value_type
-            python_value: Any = get_python_type_from_polars(value_type)
-            return TypingDict[str, python_value]  # type: ignore[valid-type]
-    except (AttributeError, TypeError):
-        pass
-
     # Check direct mapping first (for type classes)
     if polars_type in POLARS_TO_PYTHON:
         return POLARS_TO_PYTHON[polars_type]
@@ -140,23 +131,14 @@ def get_polars_type_from_python(
             return pl.List(inner_polars)
         return pl.List(pl.String)  # Default to List[String]
 
-    # Handle Dict types - convert to Map if available, otherwise Struct
+    # Handle Dict types - convert to Struct with key/value fields
     if origin is dict or origin is TypingDict:
         args = get_args(python_type)
-        if hasattr(pl, "Map"):
-            if len(args) >= 2:
-                _key_type, value_type = args[0], args[1]  # noqa: F841
-                # Maps in Polars require string keys
-                value_polars = get_polars_type_from_python(value_type, annotations)
-                return pl.Map(pl.String, value_polars)
-            return pl.Map(pl.String, pl.String)  # Default
-        else:
-            # Map not available, convert to Struct with key/value fields
-            if len(args) >= 2:
-                value_type = args[1]
-                value_polars = get_polars_type_from_python(value_type, annotations)
-                return pl.Struct([pl.Field("key", pl.String), pl.Field("value", value_polars)])
-            return pl.Struct([pl.Field("key", pl.String), pl.Field("value", pl.String)])
+        if len(args) >= 2:
+            value_type = args[1]
+            value_polars = get_polars_type_from_python(value_type, annotations)
+            return pl.Struct([pl.Field("key", pl.String), pl.Field("value", value_polars)])
+        return pl.Struct([pl.Field("key", pl.String), pl.Field("value", pl.String)])
 
     # Handle Tuple types (convert to List)
     if origin is tuple or origin is TypingTuple:

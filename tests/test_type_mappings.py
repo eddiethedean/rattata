@@ -106,13 +106,8 @@ class TestGetPolarsTypeFromPython:
         """Test conversion of Dict type."""
         dict_type = Dict[str, int]
         result = get_polars_type_from_python(dict_type)
-        # If Map is available, it should be a Map, otherwise a Struct
-        if hasattr(pl, "Map"):
-            assert isinstance(result, pl.Map)
-            assert result.value_type == pl.Int64
-        else:
-            # Without Map, Dict converts to Struct
-            assert isinstance(result, pl.Struct)
+        # Dict converts to Struct
+        assert isinstance(result, pl.Struct)
 
     def test_union_type(self):
         """Test conversion of Union type."""

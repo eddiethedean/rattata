@@ -66,17 +66,6 @@ class TestToDataclass:
         user = User(user=User.UserStruct(name="Bob", age=25))
         assert user.user.name == "Bob"
 
-    def test_with_map(self):
-        """Test conversion with map field."""
-        # Skip if Map is not available in this Polars version
-        if not hasattr(pl, "Map"):
-            pytest.skip("Map type not available in this Polars version")
-        schema = {
-            "metadata": pl.Map(pl.String, pl.String),
-        }
-        Data = to_dataclass(schema, class_name="Data")
-        assert is_dataclass(Data)
-
     def test_empty_schema_raises_error(self):
         """Test that empty schema raises SchemaError."""
         with pytest.raises(SchemaError):
@@ -255,12 +244,8 @@ class TestFromTypedDict:
             metadata: Dict[str, str]
 
         schema = from_typeddict(MetadataDict)
-        # If Map is available, it should be a Map, otherwise a Struct
-        if hasattr(pl, "Map"):
-            assert isinstance(schema["metadata"], pl.Map)
-        else:
-            # Without Map, Dict converts to Struct
-            assert isinstance(schema["metadata"], pl.Struct)
+        # Dict converts to Struct
+        assert isinstance(schema["metadata"], pl.Struct)
 
 
 class TestFromNamedTuple:
